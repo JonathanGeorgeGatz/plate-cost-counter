@@ -14,8 +14,8 @@ How to use it
 -------------
 1. Open index.html in any browser (double-click it). Nothing is uploaded anywhere;
    it runs entirely on your machine.
-2. Click "Load the sample menu" to see it working on the fictional Harrow & Vine
-   restaurant, or paste your own three files:
+2. Click "Try the sample business" to see it working on the fictional Harrow & Vine
+   restaurant, or drop in (or paste) your own three files and click "Price the menu":
    - ingredients: ingredient, pack size, pack unit, pack price, yield %
    - recipes:     dish, menu price, ingredient, qty, unit
    - sales:       dish, sold

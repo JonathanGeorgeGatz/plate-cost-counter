@@ -4,117 +4,295 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Plate Cost Counter</title>
+<meta name="description" content="Free, offline plate cost counter: prices every dish from the packs you buy, flags plates over your food-cost target, and refuses numbers it can't trust.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='2' y='2' width='60' height='60' rx='6' fill='%238a5a33'/%3E%3Crect x='8' y='8' width='48' height='48' rx='2' fill='%232b3330'/%3E%3Ccircle cx='32' cy='33' r='14' fill='none' stroke='%23f3efe2' stroke-width='3'/%3E%3Ccircle cx='32' cy='33' r='7' fill='none' stroke='%23d9453a' stroke-width='3'/%3E%3Cpath d='M15 18v14M19 18v14M17 32v14M47 18c-4 4-4 10 0 14v14' stroke='%23f3efe2' stroke-width='2.4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<!-- IDENTITY: "Chalkboard Bistro" — wood-framed slate specials board, cream menu cards, italic serif headings, dotted price leaders. (11-27 identity rule) -->
 <style>
 :root{
-  --ink:#1d2430; --paper:#f5f3ef; --card:#ffffff; --line:#d9d4cb;
-  --accent:#A03E75; --accent2:#1C5560; --ok:#2c6e49; --warn:#a63c22; --mut:#6b7280;
+  --bg:#f3ebdc; --menu:#fffaf0; --menu-2:#f7efe0; --ink:#2a2420; --mute:#6c6055; --dim:#9a8c7e; --line:#e3d6c1; --line-2:#ece2d0;
+  --slate:#2b3330; --slate-2:#353f3b; --chalk:#f3efe2; --chalk-dim:rgba(243,239,226,.62);
+  --tomato:#b8352c; --tomato-hi:#e0574b; --basil:#3d6b3a; --basil-hi:#8ec07c; --saffron:#a8670f; --wood:#8a5a33; --wood-2:#6b4426;
+  --good:#3d6b3a; --good-bg:#e5eedf; --warn:#a8670f; --warn-bg:#f8ead3; --bad:#b8352c; --bad-bg:#f8e2de;
+  --brand:#b8352c; --brand-ink:#fffaf0;
+  --shadow:0 1px 0 rgba(42,36,32,.05),0 12px 26px -16px rgba(42,36,32,.35);
+  --f:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --serif:"Didot","Bodoni 72","Hoefler Text","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
+  --chalkf:"Chalkboard SE","Chalkboard","Chalkduster","Marker Felt","Segoe Print","Bradley Hand",cursive;
+  --m:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
 }
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --bg:#1c2220; --menu:#252d2a; --menu-2:#2c3532; --ink:#f0ece0; --mute:#b9b3a4; --dim:#857f72; --line:#3a4440; --line-2:#323b38;
+  --slate:#171c1a; --slate-2:#202725; --tomato:#ff7b6e; --tomato-hi:#ff8e83; --basil:#8ec07c; --saffron:#f0b45a;
+  --good:#8ec07c; --good-bg:#1f3020; --warn:#f0b45a; --warn-bg:#3a2b14; --bad:#ff7b6e; --bad-bg:#3d1f1c;
+  --brand:#ff7b6e; --brand-ink:#1c1210; --shadow:0 1px 0 rgba(0,0,0,.3),0 14px 30px -16px rgba(0,0,0,.7);}}
+:root[data-theme=dark]{
+  --bg:#1c2220; --menu:#252d2a; --menu-2:#2c3532; --ink:#f0ece0; --mute:#b9b3a4; --dim:#857f72; --line:#3a4440; --line-2:#323b38;
+  --slate:#171c1a; --slate-2:#202725; --tomato:#ff7b6e; --tomato-hi:#ff8e83; --basil:#8ec07c; --saffron:#f0b45a;
+  --good:#8ec07c; --good-bg:#1f3020; --warn:#f0b45a; --warn-bg:#3a2b14; --bad:#ff7b6e; --bad-bg:#3d1f1c;
+  --brand:#ff7b6e; --brand-ink:#1c1210; --shadow:0 1px 0 rgba(0,0,0,.3),0 14px 30px -16px rgba(0,0,0,.7);}
 *{box-sizing:border-box}
-body{margin:0;font:15px/1.5 "Avenir Next","Segoe UI",system-ui,sans-serif;background:var(--paper);color:var(--ink);padding-bottom:60px}
-header{background:var(--accent2);color:#fff;padding:22px 28px}
-header h1{margin:0;font-size:26px;letter-spacing:.3px}
-header p{margin:6px 0 0;opacity:.92;max-width:900px}
-.badge{display:inline-block;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);border-radius:4px;padding:2px 8px;font-size:12px;margin-top:10px}
-main{max-width:1180px;margin:0 auto;padding:20px 24px}
-#banner{display:none;background:#7a1f1f;color:#fff;font-weight:700;font-size:20px;text-align:center;
-  padding:14px;letter-spacing:1px;border-radius:6px;margin:0 0 18px}
-#banner.on{display:block}
-.grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
-@media(max-width:900px){.grid{grid-template-columns:1fr}}
-.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px}
-.card h2{margin:0 0 8px;font-size:15px;color:var(--accent2);text-transform:uppercase;letter-spacing:.6px}
-textarea{width:100%;height:150px;font:12px/1.45 ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--line);
-  border-radius:6px;padding:8px;resize:vertical;background:#fbfaf8;color:var(--ink)}
-.controls{display:flex;gap:12px;align-items:center;margin:16px 0;flex-wrap:wrap}
-button{font:600 15px/1 inherit;border:0;border-radius:6px;padding:12px 20px;cursor:pointer}
-#run{background:var(--accent);color:#fff}
-#loadSample{background:#fff;border:1.5px solid var(--accent2);color:var(--accent2)}
-label.t{font-weight:600;color:var(--accent2)}
-#target{width:70px;font:inherit;padding:8px;border:1px solid var(--line);border-radius:6px;text-align:right}
-#summary{display:none;gap:12px;flex-wrap:wrap;margin:6px 0 16px}
-#summary.on{display:flex}
-.stat{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 16px;min-width:120px}
-.stat b{display:block;font-size:22px}
-.stat span{font-size:12px;color:var(--mut)}
-table{width:100%;border-collapse:collapse;background:var(--card)}
-th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;font-size:14px}
-th{background:#efece6;color:#3a3f49;font-size:12px;text-transform:uppercase;letter-spacing:.5px}
-td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
-.flag-over{color:var(--warn);font-weight:700}
-.flag-ok{color:var(--ok);font-weight:600}
-.st-inc{color:#8a6d1a;font-weight:600}
-.st-ref{color:var(--warn);font-weight:600}
-.note{color:var(--mut);font-size:12.5px}
-section{margin-top:22px}
-section h2{font-size:17px;color:var(--accent2);border-bottom:2px solid var(--accent);display:inline-block;padding-bottom:2px}
-ul.plain{list-style:none;padding:0;margin:8px 0}
-ul.plain li{padding:5px 8px;border-left:3px solid var(--line);margin:4px 0;background:var(--card);font-size:13.5px}
-ul.plain li.ref{border-left-color:var(--warn)}
-ul.plain li.park{border-left-color:#8a6d1a}
-#checks li.pass{border-left-color:var(--ok)}
-#checks li.fail{border-left-color:var(--warn);font-weight:700}
-.worst{background:#fdf1ec;border:1px solid #e4b9a8;border-radius:8px;padding:10px 14px;margin:10px 0;font-size:14.5px}
-footer{margin-top:34px;color:var(--mut);font-size:12.5px}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--f);-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.wrap{max-width:1160px;margin:0 auto;padding:0 16px}
+@media(min-width:760px){.wrap{padding:0 28px}}
+/* brand bar: a strip of wood */
+.bar{position:sticky;top:0;z-index:10;background:linear-gradient(180deg,#94613a,#7a4e2c);color:#fbefdc;box-shadow:0 2px 0 rgba(0,0,0,.18)}
+.bar .wrap{display:flex;align-items:center;gap:12px;height:54px}
+.mark{display:flex;align-items:center;gap:10px;font:italic 700 19px/1 var(--serif);letter-spacing:.01em;white-space:nowrap}
+.mark svg{flex:none}
+.sp{flex:1}
+.pill{font:600 12px var(--f);border:1px solid rgba(251,239,220,.4);border-radius:999px;padding:4px 10px;white-space:nowrap;color:#fbefdc}
+.bar a{color:#fbefdc;text-decoration:none;font-weight:600;font-size:14px;white-space:nowrap;opacity:.9}
+.bar a:hover{opacity:1;text-decoration:underline}
+.tbtn{appearance:none;border:1px solid rgba(251,239,220,.4);background:transparent;color:#fbefdc;border-radius:8px;padding:6px 10px;font:700 14px var(--f);cursor:pointer}
+@media(max-width:680px){.hide-s{display:none}}
+/* hero */
+.hero{display:grid;gap:28px;align-items:center;padding:34px 0 26px}
+@media(min-width:940px){.hero{grid-template-columns:1fr 1.05fr}}
+.eyebrow{font:700 12px var(--f);letter-spacing:.18em;text-transform:uppercase;color:var(--tomato)}
+h1{font:italic 700 clamp(32px,5vw,52px)/1.04 var(--serif);letter-spacing:-.01em;margin:10px 0 14px}
+h1 span{color:var(--tomato)}
+.sub{color:var(--mute);font-size:17px;max-width:54ch;margin:0}
+.flourish{display:block;width:120px;height:14px;margin:18px 0 0;color:var(--wood)}
+/* the chalkboard */
+.board{position:relative;border-radius:10px;padding:14px;background:linear-gradient(135deg,#9b6a40,#7a4e2c 40%,#94613a 60%,#6b4426);box-shadow:0 26px 50px -24px rgba(0,0,0,.6),inset 0 0 0 1px rgba(0,0,0,.25)}
+.slate{position:relative;border-radius:4px;min-height:330px;padding:24px 26px 22px;color:var(--chalk);font-family:var(--chalkf);overflow:hidden;
+  background:
+   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+   radial-gradient(60% 40% at 30% 20%,rgba(255,255,255,.07),transparent 70%),
+   radial-gradient(50% 50% at 80% 90%,rgba(255,255,255,.05),transparent 70%),
+   linear-gradient(160deg,#323c38,#2b3330 50%,#262d2a);
+  box-shadow:inset 0 0 40px rgba(0,0,0,.45)}
+.slate h2{margin:0;font:400 26px/1.1 var(--chalkf);color:var(--chalk);text-shadow:0 0 1px rgba(255,255,255,.4);letter-spacing:.01em}
+.slate .tag{font:400 13px var(--chalkf);color:var(--chalk-dim);margin-top:4px}
+.slate ul{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:7px}
+.slate li{display:flex;align-items:baseline;gap:8px;font-size:15.5px;line-height:1.3}
+.slate li .d{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:62%}
+.slate li .lead{flex:1;border-bottom:2px dotted rgba(243,239,226,.35);transform:translateY(-4px);min-width:12px}
+.slate li .p{white-space:nowrap;font-variant-numeric:tabular-nums}
+.slate li.over .p{color:#ff8a7e;position:relative}
+.slate li.over .p:after{content:"";position:absolute;inset:-5px -9px;border:2px solid rgba(255,138,126,.85);border-radius:50% 46% 52% 48%/55% 50% 50% 45%;transform:rotate(-4deg)}
+.slate li.part .p{color:#f3c27a}
+.slate .foot{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-top:18px;border-top:2px dashed rgba(243,239,226,.25);padding-top:12px;flex-wrap:wrap}
+.slate .big{font:400 40px/1 var(--chalkf);color:var(--chalk)}
+.slate .big small{display:block;font-size:13px;color:var(--chalk-dim);margin-bottom:4px}
+.slate .tgt{font-size:14px;color:var(--chalk-dim);text-align:right}
+.slate .idle{color:var(--chalk-dim);font-size:16px;margin-top:22px;line-height:1.6}
+.slate .chalkline{position:absolute;right:22px;top:22px;width:46px;height:46px;opacity:.75}
+@media(max-width:560px){.slate .chalkline{display:none}.slate{padding:20px 18px}}
+.ledge{height:10px;margin:8px 10px -4px;border-radius:3px;background:linear-gradient(#7a4e2c,#5a3820);position:relative}
+.ledge:before{content:"";position:absolute;left:18%;top:-5px;width:34px;height:7px;border-radius:3px;background:#f3efe2;box-shadow:46px 1px 0 -1px #e9a59c}
+/* menu cards (inputs) */
+.course{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.course{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.mcard{background:var(--menu);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);padding:16px 16px 14px;position:relative}
+.mcard:before{content:"";position:absolute;inset:5px;border:1px solid var(--line-2);border-radius:5px;pointer-events:none}
+.mcard .no{font:italic 600 13px var(--serif);color:var(--tomato);letter-spacing:.06em}
+.mcard h3{margin:2px 0 2px;font:italic 700 21px/1.15 var(--serif)}
+.mcard .cols{font:12px var(--m);color:var(--dim);margin-bottom:10px}
+.drop{position:relative;display:flex;align-items:center;gap:12px;padding:14px;border:1.5px dashed color-mix(in srgb,var(--wood) 55%,var(--line));border-radius:8px;background:var(--menu-2);cursor:pointer;transition:background .15s,border-color .15s}
+.drop:hover,.drop.over{border-color:var(--tomato);background:color-mix(in srgb,var(--tomato) 7%,var(--menu-2))}
+.drop.loaded{border-style:solid;border-color:color-mix(in srgb,var(--basil) 55%,var(--line))}
+.drop .ico{flex:none;width:38px;height:38px;border-radius:50%;background:var(--slate);color:var(--chalk);display:grid;place-items:center}
+.drop strong{display:block;font-size:14.5px}
+.drop .hint{color:var(--mute);font-size:12.5px}
+.drop .state{font-weight:700;font-size:12.5px;color:var(--good);margin-top:2px}
+.drop .state:empty{display:none}
+.drop input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.drop:focus-within{outline:2px solid var(--tomato);outline-offset:2px}
+details.paste{margin-top:8px}
+details.paste summary{cursor:pointer;color:var(--mute);font-size:13px;list-style:none}
+details.paste summary::-webkit-details-marker{display:none}
+details.paste summary:before{content:"✎ ";color:var(--tomato)}
+textarea{width:100%;height:140px;margin-top:8px;font:12px/1.45 var(--m);border:1px solid var(--line);border-radius:6px;padding:8px;resize:vertical;background:var(--menu-2);color:var(--ink)}
+/* controls */
+.pass{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:16px 0 6px;background:var(--menu);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);padding:12px 14px}
+.dial{display:flex;align-items:center;gap:10px}
+.dial label{font:italic 600 16px var(--serif)}
+.dial .in{display:flex;align-items:center;border:1px solid var(--line);border-radius:8px;background:var(--menu-2);padding:0 10px 0 4px}
+#target{width:62px;font:700 17px var(--f);padding:8px 4px;border:0;background:transparent;color:var(--ink);text-align:right;outline:0}
+.dial .in span{color:var(--mute);font-weight:700}
+.dial .in:focus-within{border-color:var(--tomato)}
+.btn{appearance:none;border:0;border-radius:8px;padding:11px 16px;font:700 14.5px var(--f);cursor:pointer;color:var(--ink);transition:transform .1s,background .15s}
+.btn.primary{background:var(--tomato);color:#fffaf0}
+.btn.primary:hover{transform:translateY(-1px)}
+.btn.chalk{background:var(--slate);color:var(--chalk)}
+.btn.ghost{background:transparent;border:1px solid var(--line)}
+.btn.ghost:hover{border-color:var(--dim)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.samplenote{color:var(--dim);font-size:12.5px;font-style:italic}
+/* results */
+.empty{margin-top:22px;text-align:center;padding:42px 18px;color:var(--mute);background:var(--menu);border:1px dashed var(--line);border-radius:8px}
+.empty b{display:block;font:italic 700 22px var(--serif);color:var(--ink);margin-bottom:4px}
+.hidden{display:none}
+.msg{display:none;margin:18px 0 0;padding:12px 16px;border-radius:8px;background:var(--warn-bg);color:var(--ink);border:1px solid color-mix(in srgb,var(--warn) 35%,transparent)}
+#banner{display:none;align-items:flex-start;gap:14px;margin:22px 0 12px;padding:16px 18px;border-radius:8px;background:var(--bad-bg);border:1px solid color-mix(in srgb,var(--bad) 35%,transparent)}
+#banner.on{display:flex}
+.vb{display:none;align-items:flex-start;gap:14px;margin:22px 0 12px;padding:16px 18px;border-radius:8px;border:1px solid}
+.vb.on{display:flex}
+.vb.warn{background:var(--warn-bg);border-color:color-mix(in srgb,var(--warn) 35%,transparent)}
+.vb.good{background:var(--good-bg);border-color:color-mix(in srgb,var(--good) 35%,transparent)}
+.ic{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#fff;font:900 18px var(--f)}
+#banner .ic{background:var(--bad)} .vb.warn .ic{background:var(--warn)} .vb.good .ic{background:var(--good)}
+.bt h2{margin:0;font:italic 700 21px/1.2 var(--serif)}
+#banner h2{color:var(--bad);font-style:normal;font-family:var(--f);font-weight:850;letter-spacing:.04em}
+.vb.warn h2{color:var(--warn)} .vb.good h2{color:var(--good)}
+.bt p{margin:4px 0 0;color:var(--mute)}
+#summary{display:none;gap:0;margin:6px 0 4px;background:var(--menu);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);grid-template-columns:repeat(2,minmax(0,1fr))}
+#summary.on{display:grid}
+@media(min-width:760px){#summary{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:1040px){#summary{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.stat{padding:14px 16px;border-right:1px solid var(--line-2);border-bottom:1px solid var(--line-2);min-width:0}
+.stat b{display:block;font:700 30px/1.05 var(--serif);font-variant-numeric:lining-nums tabular-nums}
+.stat span{display:block;font:italic 14px var(--serif);color:var(--mute);margin-top:3px}
+.stat.hot b{color:var(--tomato)} .stat.ok b{color:var(--good)}
+.sec{display:flex;align-items:baseline;gap:12px;margin:30px 0 10px}
+.sec h2{margin:0;font:italic 700 24px/1.1 var(--serif)}
+.sec .n{font:600 12px var(--f);letter-spacing:.14em;text-transform:uppercase;color:var(--tomato)}
+.sec .rule{flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent);align-self:center}
+.sec .why2{color:var(--mute);font-size:13px;font-style:italic}
+@media(max-width:640px){.sec{flex-wrap:wrap}.sec .rule{display:none}.sec .why2{width:100%}}
+.menucard{background:var(--menu);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font:600 11px var(--f);letter-spacing:.12em;text-transform:uppercase;color:var(--dim);padding:11px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px 12px;border-bottom:1px dotted var(--line);vertical-align:top}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:var(--menu-2)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.dish{font:600 15.5px var(--serif);white-space:nowrap}
+tr.tot th{font:700 13px var(--f);letter-spacing:0;text-transform:none;color:var(--ink);border-top:2px solid var(--ink);border-bottom:0;padding-top:12px}
+.note{color:var(--mute);font-size:12.5px;min-width:180px}
+.chip{display:inline-block;font:700 11px var(--f);letter-spacing:.08em;text-transform:uppercase;border-radius:999px;padding:3px 9px;white-space:nowrap}
+.chip.ok{background:var(--good-bg);color:var(--good)} .chip.over{background:var(--bad-bg);color:var(--bad)}
+.chip.inc{background:var(--warn-bg);color:var(--warn)} .chip.ref{background:transparent;color:var(--bad);border:1px solid color-mix(in srgb,var(--bad) 50%,transparent)}
+.worst{display:none;margin:0 0 10px;padding:12px 16px;border-left:4px solid var(--tomato);background:var(--menu);border-radius:0 8px 8px 0;font:italic 16px/1.4 var(--serif)}
+.worst b{font-style:normal;font-family:var(--f);color:var(--tomato)}
+.grid2{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.grid2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+ul.plain{list-style:none;padding:6px 0;margin:0}
+ul.plain li{padding:9px 14px 9px 30px;border-bottom:1px dotted var(--line);font-size:13.5px;position:relative}
+ul.plain li:last-child{border-bottom:0}
+ul.plain li:before{content:"•";position:absolute;left:13px;color:var(--dim);font-weight:900}
+ul.plain li.ref:before{content:"✕";color:var(--bad);font-size:11px;top:10px}
+ul.plain li.park:before{content:"‖";color:var(--warn)}
+#checks{display:flex;flex-wrap:wrap;gap:8px;padding:14px;align-items:flex-start;align-content:flex-start}
+#checks li{list-style:none;border:0;padding:6px 11px;border-radius:999px;font:700 12px var(--f)}
+#checks li:before{display:none}
+#checks li.pass{background:var(--good-bg);color:var(--good)} #checks li.fail{background:var(--bad-bg);color:var(--bad)}
+footer{color:var(--dim);font-size:13px;padding:30px 0 50px;margin-top:40px;border-top:1px solid var(--line);display:grid;gap:8px}
+footer a{color:var(--mute)}
+.fade{animation:fade .35s ease both}
+@keyframes fade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media print{.bar,.course,.pass,footer a,.ledge,.empty{display:none!important} body{background:#fff;color:#000} .board{box-shadow:none}.menucard,#summary{box-shadow:none}.hero{padding-top:0}}
 </style>
 </head>
 <body>
-<header>
-  <h1>The Plate Cost Counter</h1>
-  <p>Paste what you buy, what goes on each plate, and what sold. It prices every dish from pack
-     price, pack size and yield, flags the menu lines running past your target food-cost
-     percentage, and shows where the week&rsquo;s money actually went &mdash; and where a number cannot be
-     trusted, it refuses, with the row and the reason, instead of guessing.</p>
-  <span class="badge">Built on camera for Build It With AI &middot; sample data is fictional</span>
-</header>
-<main>
-  <div class="grid" style="margin-top:18px">
-    <div class="card"><h2>1 &middot; Ingredients</h2>
-      <p class="note">ingredient, pack size, pack unit, pack price, yield %</p>
-      <textarea id="ing" spellcheck="false"></textarea></div>
-    <div class="card"><h2>2 &middot; Recipes</h2>
-      <p class="note">dish, menu price, ingredient, qty, unit</p>
-      <textarea id="rec" spellcheck="false"></textarea></div>
-    <div class="card"><h2>3 &middot; Sales</h2>
-      <p class="note">dish, sold</p>
-      <textarea id="sal" spellcheck="false"></textarea></div>
+<header class="bar"><div class="wrap">
+  <span class="mark"><svg width="26" height="26" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" stroke="#fbefdc" stroke-width="4"/><circle cx="32" cy="32" r="14" fill="none" stroke="#f7a79e" stroke-width="4"/></svg>The Plate Cost Counter</span>
+  <span class="pill hide-s">● runs offline · nothing is uploaded</span>
+  <span class="sp"></span>
+  <a class="hide-s" href="https://jonathangeorgegatz.github.io/tools/" target="_blank" rel="noopener">More free tools</a>
+  <button class="tbtn" id="theme" aria-label="Toggle dark mode">◐</button>
+</div></header>
+
+<main class="wrap">
+  <section class="hero">
+    <div>
+      <div class="eyebrow">Build It With AI · Episode 27 · free tool</div>
+      <h1>What every plate <span>really costs</span> you.</h1>
+      <p class="sub">Drop in what you buy, what goes on each plate, and what sold. It prices every dish from pack price, pack size and yield, flags the plates running past your food-cost target, and shows where the money went — and where a number can't be trusted, it refuses, with the row and the reason.</p>
+      <svg class="flourish" viewBox="0 0 120 14" aria-hidden="true"><path d="M2 7h44M74 7h44" stroke="currentColor" stroke-width="1.5"/><path d="M52 7c4-6 12-6 16 0-4 6-12 6-16 0z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+    </div>
+    <div>
+      <div class="board">
+        <div class="slate" id="specials" aria-live="polite">
+          <svg class="chalkline" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="17" fill="none" stroke="#f3efe2" stroke-width="2" stroke-dasharray="3 2"/><path d="M14 24h20M24 14v20" stroke="#f3efe2" stroke-width="2" stroke-linecap="round" opacity=".5"/></svg>
+          <h2>Tonight's plates</h2>
+          <div class="tag">plate cost as a share of the menu price</div>
+          <div class="idle">Nothing chalked up yet.<br>Drop in your three files —<br>or try the sample bistro.</div>
+        </div>
+        <div class="ledge" aria-hidden="true"></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="course">
+    <div class="mcard"><div class="no">I · the pantry</div><h3>Ingredients</h3>
+      <div class="cols">ingredient, pack size, pack unit, pack price, yield %</div>
+      <label class="drop" id="drop_ing"><input type="file" id="f_ing" accept=".csv,text/csv,text/plain" aria-label="Choose your ingredients CSV">
+        <span class="ico" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 15V3M7 8l5-5 5 5M4 21h16"/></svg></span>
+        <span><strong>Drop the CSV here</strong><span class="hint">or click to choose</span><div class="state" id="st_ing"></div></span></label>
+      <details class="paste"><summary>or paste it</summary><textarea id="ing" spellcheck="false" aria-label="Ingredients CSV text"></textarea></details>
+    </div>
+    <div class="mcard"><div class="no">II · the recipes</div><h3>Recipes</h3>
+      <div class="cols">dish, menu price, ingredient, qty, unit</div>
+      <label class="drop" id="drop_rec"><input type="file" id="f_rec" accept=".csv,text/csv,text/plain" aria-label="Choose your recipes CSV">
+        <span class="ico" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 15V3M7 8l5-5 5 5M4 21h16"/></svg></span>
+        <span><strong>Drop the CSV here</strong><span class="hint">or click to choose</span><div class="state" id="st_rec"></div></span></label>
+      <details class="paste"><summary>or paste it</summary><textarea id="rec" spellcheck="false" aria-label="Recipes CSV text"></textarea></details>
+    </div>
+    <div class="mcard"><div class="no">III · the tickets</div><h3>Sales</h3>
+      <div class="cols">dish, sold</div>
+      <label class="drop" id="drop_sal"><input type="file" id="f_sal" accept=".csv,text/csv,text/plain" aria-label="Choose your sales CSV">
+        <span class="ico" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 15V3M7 8l5-5 5 5M4 21h16"/></svg></span>
+        <span><strong>Drop the CSV here</strong><span class="hint">or click to choose</span><div class="state" id="st_sal"></div></span></label>
+      <details class="paste"><summary>or paste it</summary><textarea id="sal" spellcheck="false" aria-label="Sales CSV text"></textarea></details>
+    </div>
   </div>
-  <div class="controls">
-    <button id="loadSample">Load the sample menu</button>
-    <label class="t" for="target">Target food cost %</label>
-    <input id="target" value="30" inputmode="decimal">
-    <button id="run">Price the menu</button>
+
+  <div class="pass">
+    <div class="dial"><label for="target">Target food cost</label><span class="in"><input id="target" value="30" inputmode="decimal"><span>%</span></span></div>
+    <button class="btn primary" id="loadSample">Try the sample business</button>
+    <button class="btn chalk" id="run">Price the menu</button>
+    <span class="samplenote">Harrow &amp; Vine · a fictional bistro</span>
+    <span class="sp"></span>
+    <button class="btn ghost" id="csv" disabled>Findings CSV</button>
+    <button class="btn ghost" id="print" disabled>Print / PDF</button>
   </div>
-  <div id="banner">DO NOT TRUST THESE PLATE COSTS</div>
-  <div id="summary"></div>
-  <section id="boardSec" style="display:none">
-    <h2>The dish board</h2>
-    <table id="board"><thead><tr>
-      <th>Dish</th><th class="n">Menu price</th><th class="n">Plate cost</th>
-      <th class="n">Food cost %</th><th class="n">Margin</th><th>Status</th><th>Notes</th>
-    </tr></thead><tbody></tbody></table>
-  </section>
-  <section id="moneySec" style="display:none">
-    <h2>Where the period&rsquo;s money went</h2>
-    <div id="worst" class="worst" style="display:none"></div>
-    <table id="money"><thead><tr>
-      <th>Dish</th><th class="n">Sold</th><th class="n">Revenue</th><th class="n">Food cost $</th>
-      <th class="n">Profit</th><th class="n">$ above target</th>
-    </tr></thead><tbody></tbody></table>
-  </section>
-  <section id="refSec" style="display:none">
-    <h2>Refused &mdash; row and reason</h2>
-    <ul class="plain" id="refusals"></ul>
-    <h2 style="margin-top:14px">Parked duplicates &amp; notes</h2>
-    <ul class="plain" id="parkedNotes"></ul>
-  </section>
-  <section id="checkSec" style="display:none">
-    <h2>The audit (the page checks itself)</h2>
-    <ul class="plain" id="checks"></ul>
-  </section>
+  <div class="msg" id="msg" role="status"></div>
+
+  <div class="empty fade" id="empty"><b>The pass is quiet</b>Drop in your three files and press “Price the menu”, or press “Try the sample business” to see every plate priced on made-up data.</div>
+
+  <div id="out" class="hidden">
+    <div id="banner" role="alert"><div class="ic">!</div><div class="bt"><h2>DO NOT TRUST THESE PLATE COSTS</h2><p id="bannerwhy"></p></div></div>
+    <div class="vb" id="vb"><div class="ic" id="vbic">!</div><div class="bt"><h2 id="vbh"></h2><p id="vbp"></p></div></div>
+    <div id="summary"></div>
+
+    <section id="boardSec" style="display:none">
+      <div class="sec"><h2>The dish board</h2><span class="n" id="n_board"></span><span class="rule"></span><span class="why2">menu order</span></div>
+      <div class="menucard fade"><table id="board"><thead><tr>
+        <th>Dish</th><th class="n">Menu price</th><th class="n">Plate cost</th>
+        <th class="n">Food cost %</th><th class="n">Margin</th><th>Status</th><th>Notes</th>
+      </tr></thead><tbody></tbody></table></div>
+    </section>
+    <section id="moneySec" style="display:none">
+      <div class="sec"><h2>Where the period's money went</h2><span class="rule"></span><span class="why2">costed dishes × what sold</span></div>
+      <div id="worst" class="worst"></div>
+      <div class="menucard fade"><table id="money"><thead><tr>
+        <th>Dish</th><th class="n">Sold</th><th class="n">Revenue</th><th class="n">Food cost $</th>
+        <th class="n">Profit</th><th class="n">$ above target</th>
+      </tr></thead><tbody></tbody></table></div>
+    </section>
+    <div class="grid2">
+      <section id="refSec" style="display:none">
+        <div class="sec"><h2>Sent back — row &amp; reason</h2><span class="n" id="n_ref"></span></div>
+        <div class="menucard"><ul class="plain" id="refusals"></ul></div>
+        <div class="sec"><h2>Parked duplicates &amp; notes</h2><span class="n" id="n_park"></span></div>
+        <div class="menucard"><ul class="plain" id="parkedNotes"></ul></div>
+      </section>
+      <section id="checkSec" style="display:none">
+        <div class="sec"><h2>The audit</h2><span class="n">the page checks itself</span></div>
+        <div class="menucard"><ul class="plain" id="checks"></ul></div>
+      </section>
+    </div>
+  </div>
+
   <footer>
-    The Plate Cost Counter prices plates from your own pack prices; it does not watch your POS,
-    read invoices, or know a density table &mdash; a cup of something bought by the pound gets refused,
-    not guessed. Free, single file, runs entirely in your browser; nothing is uploaded anywhere.
+    <div>The Plate Cost Counter prices plates from your own pack prices; it does not watch your POS, read invoices, or know a density table — a cup of something bought by the pound gets refused, not guessed. Labor, packaging and overhead are not in these numbers.</div>
+    <div>Sample data is fictional (Harrow &amp; Vine). Free, single file, runs entirely in your browser; nothing is uploaded anywhere. Not accounting advice.</div>
+    <div>Made on <a href="https://www.youtube.com/@jonathangatz" target="_blank" rel="noopener">Build It With AI</a> · <a href="https://jonathangeorgegatz.github.io/tools/" target="_blank" rel="noopener">all the free tools</a> · <a href="prompts.html">the three prompts</a></div>
   </footer>
 </main>
 <script>
@@ -354,37 +532,91 @@ const SAMPLE = {"ingredients": "ingredient, pack size, pack unit, pack price, yi
 const $ = id => document.getElementById(id);
 const fmt$ = x => (x < 0 ? "-$" : "$") + Math.abs(Math.floor(x * 100 + 0.5) / 100).toFixed(2);
 const fmtP = x => (Math.floor(x * 10 + 0.5) / 10).toFixed(1) + "%";
+let last = null;
+function esc(s) { const d = document.createElement("i"); d.textContent = s == null ? "" : s; return d.innerHTML; }
+function jump() { if (window.innerWidth < 900) { const o = $("out"); if (o && o.scrollIntoView) o.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" }); } }
+function rowsIn(t) { const n = String(t).trim().split(/\r?\n/).length - 1; return Math.max(0, n); }
+function markLoaded(k, name, text) {
+  $("st_" + k).textContent = "✓ " + name + " · " + rowsIn(text) + " rows";
+  $("drop_" + k).classList.add("loaded");
+}
+function runIt() {
+  $("msg").style.display = "none";
+  const b = PlateCostCounter.computeBoard($("ing").value, $("rec").value, $("sal").value, Number($("target").value) || 0);
+  window.__lastResult = last = b;
+  render(b);
+}
 $("loadSample").addEventListener("click", () => {
   $("ing").value = SAMPLE.ingredients; $("rec").value = SAMPLE.recipes; $("sal").value = SAMPLE.sales;
+  markLoaded("ing", "sample ingredients", SAMPLE.ingredients); markLoaded("rec", "sample recipes", SAMPLE.recipes); markLoaded("sal", "sample sales", SAMPLE.sales);
+  runIt(); jump();
 });
 $("run").addEventListener("click", () => {
-  const b = PlateCostCounter.computeBoard($("ing").value, $("rec").value, $("sal").value, Number($("target").value) || 0);
-  render(b);
+  if (!$("ing").value.trim() && !$("rec").value.trim() && !$("sal").value.trim()) {
+    $("msg").textContent = "Load the three files first (or paste them), or press “Try the sample business”.";
+    $("msg").style.display = "block"; return;
+  }
+  runIt(); jump();
 });
+$("target").addEventListener("change", () => { if (last) runIt(); });
+for (const k of ["ing", "rec", "sal"]) {
+  const read = f => { const rd = new FileReader(); rd.onload = () => { $(k).value = rd.result; markLoaded(k, f.name, rd.result);
+    if ($("ing").value.trim() && $("rec").value.trim() && $("sal").value.trim()) { runIt(); jump(); } }; rd.readAsText(f); };
+  $("f_" + k).addEventListener("change", e => { const f = e.target.files[0]; if (f) read(f); });
+  const dz = $("drop_" + k);
+  ["dragenter", "dragover"].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add("over"); }));
+  ["dragleave", "drop"].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove("over"); }));
+  dz.addEventListener("drop", e => { const f = e.dataTransfer && e.dataTransfer.files[0]; if (f) read(f); });
+  $(k).addEventListener("input", () => { $("st_" + k).textContent = $(k).value.trim() ? "✓ pasted · " + rowsIn($(k).value) + " rows" : ""; $("drop_" + k).classList.toggle("loaded", !!$(k).value.trim()); });
+}
 function render(b) {
+  $("empty").classList.add("hidden"); $("out").classList.remove("hidden");
+  $("csv").disabled = $("print").disabled = false;
   $("banner").classList.toggle("on", !b.trust);
+  $("bannerwhy").textContent = b.trust ? "" : "The page's own audit failed: " + b.checks.filter(c => !c.pass).map(c => c.name + " — " + c.detail).join("; ") + ". Fix the files before you reprice anything.";
   const s = b.summary;
   const overall = b.money.totals.revenue > 0 ? fmtP(b.money.totals.foodCost / b.money.totals.revenue * 100) : "—";
-  $("summary").className = "on";
+  // verdict (built only from the engine's own summary/money)
+  const vb = $("vb");
+  if (b.trust) {
+    vb.className = "vb on " + (s.overTarget > 0 ? "warn" : "good");
+    $("vbic").textContent = s.overTarget > 0 ? "!" : "✓";
+    $("vbh").textContent = s.overTarget > 0 ? s.overTarget + " plate" + (s.overTarget === 1 ? "" : "s") + " over your " + b.target + "% target" : "Every costed plate is at or under your " + b.target + "% target";
+    $("vbp").textContent = (b.money.worst ? "Largest drag: " + b.money.worst.dish + ", " + fmt$(b.money.worst.drag) + " above target for the period on its own. " : "") +
+      "Overall food cost " + overall + " across " + s.costedDishes + " costed dish" + (s.costedDishes === 1 ? "" : "es") + ".";
+  } else vb.className = "vb";
+  $("summary").className = "on fade";
   $("summary").innerHTML =
-    stat(s.costedDishes, "dishes costed") + stat(s.overTarget, "over target") + stat(s.ok, "at or under") +
+    stat(s.costedDishes, "dishes costed") + stat(s.overTarget, "over target", s.overTarget ? "hot" : "") + stat(s.ok, "at or under", "ok") +
     stat(s.incompleteDishes, "incomplete") + stat(s.refusedDishes, "refused") + stat(overall, "overall food cost");
-  function stat(v, l) { return '<div class="stat"><b>' + v + "</b><span>" + l + "</span></div>"; }
+  function stat(v, l, c) { return '<div class="stat ' + (c || "") + '"><b>' + v + "</b><span>" + l + "</span></div>"; }
+  // chalkboard
+  const sp = $("specials");
+  const list = b.dishes.map(d => {
+    if (d.status === "costed") return { n: d.name, p: fmtP(d.pct), c: d.flag === "OK" ? "" : "over", k: d.pct };
+    if (d.status === "incomplete") return { n: d.name, p: "partial", c: "part", k: -1 };
+    return { n: d.name, p: "sent back", c: "part", k: -2 };
+  }).sort((a, b2) => b2.k - a.k);
+  const max = 8, more = list.length - max;
+  sp.innerHTML = sp.querySelector(".chalkline").outerHTML + "<h2>Tonight's plates</h2><div class=\"tag\">plate cost as a share of the menu price · target " + esc(b.target) + "%</div>" +
+    (list.length ? "<ul>" + list.slice(0, max).map(x => '<li class="' + x.c + '"><span class="d">' + esc(x.n) + '</span><span class="lead"></span><span class="p">' + esc(x.p) + "</span></li>").join("") + (more > 0 ? '<li><span class="d">+ ' + more + " more below</span></li>" : "") + "</ul>" : '<div class="idle">No dishes could be read.</div>') +
+    '<div class="foot"><div class="big"><small>overall food cost</small>' + esc(overall) + '</div><div class="tgt">' + s.overTarget + " circled · " + s.ok + " on target<br>" + (s.incompleteDishes + s.refusedDishes) + " not costed</div></div>";
   // board
   $("boardSec").style.display = "";
+  $("n_board").textContent = b.dishes.length + " dish" + (b.dishes.length === 1 ? "" : "es");
   const tb = $("board").querySelector("tbody"); tb.innerHTML = "";
   for (const d of b.dishes) {
     const tr = document.createElement("tr");
     let status, cls = "";
-    if (d.status === "costed") { status = d.flag; cls = d.flag === "OK" ? "flag-ok" : "flag-over"; }
-    else if (d.status === "incomplete") { status = "INCOMPLETE"; cls = "st-inc"; }
-    else { status = "REFUSED"; cls = "st-ref"; }
-    tr.innerHTML = "<td>" + esc(d.name) + "</td>" +
+    if (d.status === "costed") { status = d.flag; cls = d.flag === "OK" ? "ok" : "over"; }
+    else if (d.status === "incomplete") { status = "INCOMPLETE"; cls = "inc"; }
+    else { status = "REFUSED"; cls = "ref"; }
+    tr.innerHTML = '<td class="dish">' + esc(d.name) + "</td>" +
       '<td class="n">' + (d.menuPrice == null ? "—" : fmt$(d.menuPrice)) + "</td>" +
       '<td class="n">' + (d.cost == null ? "—" : fmt$(d.cost) + (d.status === "incomplete" ? " (partial)" : "")) + "</td>" +
       '<td class="n">' + (d.pct == null ? "—" : fmtP(d.pct)) + "</td>" +
       '<td class="n">' + (d.margin == null ? "—" : fmt$(d.margin)) + "</td>" +
-      '<td class="' + cls + '">' + status + "</td>" +
+      '<td><span class="chip ' + cls + '">' + status + "</span></td>" +
       '<td class="note">' + esc(d.why || d.salesNote || "") + "</td>";
     tb.appendChild(tr);
   }
@@ -393,42 +625,55 @@ function render(b) {
   const mb = $("money").querySelector("tbody"); mb.innerHTML = "";
   for (const m of b.money.rows) {
     const tr = document.createElement("tr");
-    tr.innerHTML = "<td>" + esc(m.dish) + '</td><td class="n">' + m.sold + '</td><td class="n">' + fmt$(m.revenue) +
+    tr.innerHTML = '<td class="dish">' + esc(m.dish) + '</td><td class="n">' + m.sold + '</td><td class="n">' + fmt$(m.revenue) +
       '</td><td class="n">' + fmt$(m.foodCost) + '</td><td class="n">' + fmt$(m.profit) +
       '</td><td class="n">' + (m.drag > 0.004 ? fmt$(m.drag) : "—") + "</td>";
     mb.appendChild(tr);
   }
   const t = b.money.totals;
-  const trTot = document.createElement("tr");
+  const trTot = document.createElement("tr"); trTot.className = "tot";
   trTot.innerHTML = "<th>Total</th><th></th>" +
     '<th class="n">' + fmt$(t.revenue) + '</th><th class="n">' + fmt$(t.foodCost) +
     '</th><th class="n">' + fmt$(t.profit) + '</th><th class="n">' + fmt$(t.drag) + "</th>";
   mb.appendChild(trTot);
   if (b.money.worst) {
-    $("worst").style.display = "";
-    $("worst").textContent = "Largest drag: " + b.money.worst.dish + " is running " +
-      fmt$(b.money.worst.drag) + " above the target food cost for the period on its own.";
+    $("worst").style.display = "block";
+    $("worst").innerHTML = "<b>Largest drag:</b> " + esc(b.money.worst.dish + " is running " + fmt$(b.money.worst.drag) + " above the target food cost for the period on its own.");
   } else { $("worst").style.display = "none"; }
   // refusals / parked / notes
   $("refSec").style.display = "";
   const rf = $("refusals"); rf.innerHTML = "";
   const addLi = (el, cls, txt) => { const li = document.createElement("li"); li.className = cls; li.textContent = txt; el.appendChild(li); };
+  let nr = 0, np = 0;
   for (const which of ["ingredients", "recipes", "sales"])
-    for (const r of b.refusals[which])
-      addLi(rf, "ref", "[" + which + " row " + r.line + "] " + (r.name || r.dish || "") + " — " + r.why);
+    for (const r of b.refusals[which]) { nr++; addLi(rf, "ref", "[" + which + " row " + r.line + "] " + (r.name || r.dish || "") + " — " + r.why); }
   if (!rf.children.length) addLi(rf, "", "Nothing refused.");
   const pn = $("parkedNotes"); pn.innerHTML = "";
   for (const which of ["ingredients", "recipes", "sales"])
-    for (const p of b.parked[which])
-      addLi(pn, "park", "[" + which + " row " + p.line + "] " + (p.name || p.dish || "") + " — " + p.why);
-  for (const n of b.salesNotes) addLi(pn, "park", n.dish + " (" + n.sold + " sold) — " + n.why);
+    for (const p of b.parked[which]) { np++; addLi(pn, "park", "[" + which + " row " + p.line + "] " + (p.name || p.dish || "") + " — " + p.why); }
+  for (const n of b.salesNotes) { np++; addLi(pn, "park", n.dish + " (" + n.sold + " sold) — " + n.why); }
   if (!pn.children.length) addLi(pn, "", "No duplicates parked, no notes.");
+  $("n_ref").textContent = nr + " row" + (nr === 1 ? "" : "s"); $("n_park").textContent = np + " note" + (np === 1 ? "" : "s");
   // checks
   $("checkSec").style.display = "";
   const ck = $("checks"); ck.innerHTML = "";
   for (const c of b.checks) addLi(ck, c.pass ? "pass" : "fail", (c.pass ? "PASS — " : "FAIL — ") + c.name + ": " + c.detail);
 }
-function esc(s) { const d = document.createElement("i"); d.textContent = s == null ? "" : s; return d.innerHTML; }
+$("csv").addEventListener("click", () => {
+  const b = last; if (!b) return;
+  const rows = [["section", "dish", "menu_price", "plate_cost", "food_cost_pct", "margin", "status", "sold", "revenue", "food_cost_dollars", "profit", "above_target", "note"]];
+  for (const d of b.dishes) {
+    const st = d.status === "costed" ? d.flag : d.status === "incomplete" ? "INCOMPLETE" : "REFUSED";
+    rows.push(["dish board", d.name, d.menuPrice == null ? "" : fmt$(d.menuPrice), d.cost == null ? "" : fmt$(d.cost) + (d.status === "incomplete" ? " (partial)" : ""), d.pct == null ? "" : fmtP(d.pct), d.margin == null ? "" : fmt$(d.margin), st, "", "", "", "", "", d.why || d.salesNote || ""]);
+  }
+  for (const m of b.money.rows) rows.push(["money", m.dish, "", "", "", "", "", m.sold, fmt$(m.revenue), fmt$(m.foodCost), fmt$(m.profit), m.drag > 0.004 ? fmt$(m.drag) : "", ""]);
+  for (const which of ["ingredients", "recipes", "sales"]) for (const r of b.refusals[which]) rows.push(["refused", r.name || r.dish || "", "", "", "", "", "", "", "", "", "", "", which + " row " + r.line + ": " + r.why]);
+  const blob = new Blob([rows.map(r => r.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(",")).join("\n") + "\n"], { type: "text/csv" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "plate-cost-findings.csv"; document.body.appendChild(a); a.click(); a.remove();
+});
+$("print").addEventListener("click", () => window.print());
+$("theme").addEventListener("click", () => { const d = document.documentElement;
+  d.dataset.theme = (d.dataset.theme === "dark" || (!d.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches)) ? "light" : "dark"; });
 </script>
 </body>
 </html>
